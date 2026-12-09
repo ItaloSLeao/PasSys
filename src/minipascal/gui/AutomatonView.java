@@ -67,6 +67,7 @@ final class AutomatonView extends ScrollPane {
         setContent(canvas);
         setPannable(true);
         getStyleClass().add("automaton-scroll");
+        computeFullLayout();
         canvas.setOnMouseClicked(e -> {
             if (!e.isStillSincePress()) return;
             double lx = e.getX() / zoom, ly = e.getY() / zoom;
@@ -86,6 +87,66 @@ final class AutomatonView extends ScrollPane {
     void setAllLabels(boolean on) { this.allLabels = on; redraw(); }
     void show(ParseStep s, int focus) { this.step = s; this.focusState = focus; redraw(); }
 
+    // ------------------------------------------------------------------ layout completo
+
+    /** Camadas por BFS a partir do estado 0; dentro da camada, ordena pela média das posições dos pais. */
+    private void computeFullLayout() {
+        int n = table.stateCount();
+        int[] layer = new int[n];
+        Arrays.fill(layer, -1);
+        List<List<Integer>> layers = new ArrayList<>();
+        Deque<Integer> queue = new ArrayDeque<>();
+        layer[0] = 0; queue.add(0);
+        while (!queue.isEmpty()) {
+            int s = queue.poll();
+            while (layers.size() <= layer[s]) layers.add(new ArrayList<Integer>());
+            layers.get(layer[s]).add(s);
+            for (int t : table.transitionsFrom(s).values()) {
+                if (layer[t] < 0) { layer[t] = layer[s] + 1; queue.add(t); }
+            }
+        }
+        Map<Integer, Double> order = new HashMap<>();
+        int maxRows = 0;
+        for (int l = 0; l < layers.size(); l++) {
+            List<Integer> L = layers.get(l);
+            if (l > 0) {
+                final Map<Integer, Double> bary = new HashMap<>();
+                for (int s : L) {
+                    double sum = 0; int c = 0;
+                    for (int p = 0; p < n; p++) {
+                        if (layer[p] != l - 1) continue;
+                        if (table.transitionsFrom(p).containsValue(s)) { sum += order.get(p); c++; }
+                    }
+                    bary.put(s, c == 0 ? 0.0 : sum / c);
+                }
+                Collections.sort(L, new Comparator<Integer>() {
+                    @Override public int compare(Integer a, Integer b) {
+                        int c = Double.compare(bary.get(a), bary.get(b));
+                        return c != 0 ? c : Integer.compare(a, b);
+                    }
+                });
+            }
+            for (int i = 0; i < L.size(); i++) order.put(L.get(i), (double) i);
+            maxRows = Math.max(maxRows, L.size());
+        }
+        // Camadas muito altas são quebradas em sub-colunas para o grafo ficar mais quadrado.
+        int perColumn = Math.min(maxRows, MAX_ROWS);
+        int column = 0;
+        for (int l = 0; l < layers.size(); l++) {
+            List<Integer> L = layers.get(l);
+            int subColumns = (L.size() + perColumn - 1) / perColumn;
+            for (int i = 0; i < L.size(); i++) {
+                int sub = i / perColumn, row = i % perColumn;
+                int inThis = Math.min(perColumn, L.size() - sub * perColumn);
+                double offset = (perColumn - inThis) * FULL_ROW / 2.0;
+                fullPos.put(L.get(i), new double[]{MARGIN + (column + sub) * FULL_COL, MARGIN + offset + row * FULL_ROW});
+            }
+            column += subColumns;
+        }
+        fullW = MARGIN * 2 + (column - 1) * FULL_COL;
+        fullH = MARGIN * 2 + (perColumn - 1) * FULL_ROW;
+    }
+
     // ------------------------------------------------------------------ desenho
 
     private void redraw() {
@@ -102,7 +163,7 @@ final class AutomatonView extends ScrollPane {
         gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         gc.save();
         gc.scale(zoom, zoom);
-        drawStack(gc);
+        if (mode == Mode.STACK) drawStack(gc); else drawFull(gc);
         gc.restore();
         if (followX >= 0) {
             final double fx = followX * zoom, fy = followY * zoom;
@@ -212,6 +273,74 @@ final class AutomatonView extends ScrollPane {
         if (n.token == null) return n.symbol;
         String lex = n.token.getLexeme();
         return n.symbol.equals(lex.toLowerCase(Locale.ROOT)) ? lex : n.symbol + ":" + lex;
+    }
+
+    private void drawFull(GraphicsContext gc) {
+        int n = table.stateCount();
+        Set<Integer> inStack = new HashSet<>();
+        Set<Long> pathEdges = new HashSet<>(), popEdges = new HashSet<>();
+        int top = -1, exposed = -1, target = -1;
+        long actionEdge = -1;
+        if (step != null) {
+            List<Integer> st = step.states;
+            inStack.addAll(st);
+            top = step.topState();
+            int exposedIdx = st.size() - 1 - popCount();
+            for (int i = 0; i + 1 < st.size(); i++)
+                (step.kind == ParseStep.Kind.REDUCE && i >= exposedIdx ? popEdges : pathEdges).add(key(st.get(i), st.get(i + 1)));
+            if (step.kind == ParseStep.Kind.REDUCE) { exposed = st.get(exposedIdx); target = step.target; actionEdge = key(exposed, target); }
+            if (step.kind == ParseStep.Kind.SHIFT) { target = step.target; actionEdge = key(top, target); }
+        }
+        // arestas comuns
+        for (int s = 0; s < n; s++) {
+            for (Map.Entry<String, Integer> e : table.transitionsFrom(s).entrySet()) {
+                long k = key(s, e.getValue());
+                if (k == actionEdge || pathEdges.contains(k) || popEdges.contains(k)) continue;
+                boolean out = s == top;
+                fullEdge(gc, s, e.getValue(), e.getKey(), out ? Color.web("#8b00ff", 0.7) : C_EDGE, out ? 1.6 : 0.9,
+                        out || allLabels, Color.web("#9a8cc0"));
+            }
+        }
+        for (long k : pathEdges) fullEdgeByKey(gc, k, C_PATH, 2.4);
+        for (long k : popEdges) fullEdgeByKey(gc, k, C_POP, 3);
+        if (actionEdge >= 0) fullEdgeByKey(gc, actionEdge, C_ACTION, 3.4);
+        for (int s = 0; s < n; s++) {
+            String kind = "plain";
+            if (inStack.contains(s)) kind = "stack";
+            if (s == target) kind = "target";
+            if (s == exposed) kind = "exposed";
+            if (s == top) kind = step != null && step.kind == ParseStep.Kind.ERROR ? "error" : "top";
+            double[] p = fullPos.get(s);
+            if (p != null) node(gc, s, p[0], p[1], kind);
+        }
+        if (top >= 0) { double[] p = fullPos.get(top); followX = p[0]; followY = p[1]; }
+    }
+
+    private static long key(int a, int b) { return ((long) a << 32) | b; }
+
+    private void fullEdgeByKey(GraphicsContext gc, long k, Color c, double width) {
+        int a = (int) (k >> 32), b = (int) k;
+        for (Map.Entry<String, Integer> e : table.transitionsFrom(a).entrySet()) {
+            if (e.getValue() == b) { fullEdge(gc, a, b, e.getKey(), c, width, true, c); return; }
+        }
+    }
+
+    private void fullEdge(GraphicsContext gc, int a, int b, String label, Color c, double width, boolean showLabel, Color labelColor) {
+        double[] pa = fullPos.get(a), pb = fullPos.get(b);
+        if (pa == null || pb == null) return;
+        double curve = 0;
+        double dx = Math.abs(pb[0] - pa[0]);
+        if (dx < 1) curve = 40;                       // mesma camada: arco lateral
+        else if (dx > FULL_COL * 1.5) curve = 0.12 * dx; // salto longo: arco suave
+        if (pb[0] < pa[0]) curve = -Math.max(30, 0.12 * dx);
+        if (a == b) { loop(gc, pa[0], pa[1], c, width, showLabel ? label : null, labelColor); return; }
+        edge(gc, pa[0], pa[1], pb[0], pb[1], curve, c, width, showLabel ? label : null, labelColor, false);
+    }
+
+    private void loop(GraphicsContext gc, double x, double y, Color c, double width, String label, Color lc) {
+        gc.setStroke(c); gc.setLineWidth(width);
+        gc.strokeOval(x - 9, y - R - 20, 18, 22);
+        if (label != null) { gc.setFill(lc); gc.setFont(font(11, false)); gc.setTextAlign(TextAlignment.CENTER); gc.fillText(label, x, y - R - 24); }
     }
 
     /** Aresta de a para b (de borda a borda), reta ou em arco, com seta e rótulo opcional. */

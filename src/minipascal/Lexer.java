@@ -21,6 +21,7 @@ public class Lexer {
         START, 
         IN_ID, 
         IN_INT, 
+        IN_REAL_DOT,      // ponto apos parte inteira (exige ao menos um digito)
         IN_REAL, 
         IN_REAL_E,        // e ou E no float
         IN_REAL_E_SIGN,   // + ou - apos o e
@@ -165,7 +166,7 @@ public class Lexer {
                         lexeme.append((char) currentChar);
                         advance();
                     } else if (currentChar == '.') {
-                        state = State.IN_REAL;
+                        state = State.IN_REAL_DOT;
                         lexeme.append((char) currentChar);
                         advance();
                     } else if (currentChar == 'e' || currentChar == 'E') {
@@ -178,6 +179,18 @@ public class Lexer {
                     }
                     break;
                     
+                case IN_REAL_DOT:
+                    if (Character.isDigit(currentChar)) {
+                        state = State.IN_REAL;
+                        lexeme.append((char) currentChar);
+                        advance();
+                    } else {
+                        currentType = TokenType.ERROR;
+                        errorMessage = "Número real malformado: esperado dígito após '.'";
+                        state = State.DONE;
+                    }
+                    break;
+
                 case IN_REAL:
                     if (Character.isDigit(currentChar)) {
                         lexeme.append((char) currentChar);

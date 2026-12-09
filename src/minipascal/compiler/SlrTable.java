@@ -36,6 +36,7 @@ public final class SlrTable {
     public SlrTable(Grammar grammar) {
         this.grammar = grammar;
         computeFirstFollow();
+        buildStates();
     }
     public int stateCount() { return states.size(); }
     public Action action(int state, String terminal) { return actions.get(state).get(terminal); }
@@ -81,5 +82,56 @@ public final class SlrTable {
                 }
             }
         } while (changed);
+    }
+    /** Para A -> alfa . B beta, inclui todas as produções B -> . gama.
+     * Itens são pares produção/posição; a igualdade elimina repetições. */
+    private Set<Item> closure(Set<Item> seed) {
+        Set<Item> result = new LinkedHashSet<>(seed);
+        boolean changed;
+        do {
+            changed = false;
+            for (Item item : new ArrayList<>(result)) {
+                Production p = grammar.productions().get(item.production);
+                if (item.dot == p.right.size()) continue;
+                String next = p.right.get(item.dot);
+                for (Production candidate : grammar.productions()) {
+                    if (candidate.left.equals(next)) changed |= result.add(new Item(candidate.index, 0));
+                }
+            }
+        } while (changed);
+        return Collections.unmodifiableSet(result);
+    }
+    /** GOTO(I, X) desloca o ponto sobre X e calcula o fechamento do conjunto.
+     * Estados com o mesmo conjunto de itens são reutilizados, não duplicados.
+     * A ordem de inserção mantém a numeração e a exportação determinísticas. */
+    private void buildStates() {
+        Set<Item> initial = closure(Collections.singleton(new Item(0, 0)));
+        states.add(initial);
+        Map<Set<Item>, Integer> indices = new HashMap<>();
+        indices.put(initial, 0);
+        for (int i = 0; i < states.size(); i++) {
+            Map<String, Set<Item>> grouped = new LinkedHashMap<>();
+            for (Item item : states.get(i)) {
+                Production p = grammar.productions().get(item.production);
+                if (item.dot < p.right.size()) grouped.computeIfAbsent(p.right.get(item.dot), k -> new LinkedHashSet<>())
+                        .add(new Item(item.production, item.dot + 1));
+            }
+            Map<String, Integer> row = new LinkedHashMap<>();
+            for (Map.Entry<String, Set<Item>> entry : grouped.entrySet()) {
+                Set<Item> target = closure(entry.getValue());
+                Integer index = indices.get(target);
+                if (index == null) { index = states.size(); indices.put(target, index); states.add(target); }
+                row.put(entry.getKey(), index);
+            }
+            transitions.put(i, row);
+            actions.put(i, new LinkedHashMap<>());
+        }
+    }
+    /** Impede resolver conflitos por ordem de inserção ou precedência implícita. */
+    private void put(int state, String terminal, Action action) {
+        Action old = actions.get(state).putIfAbsent(terminal, action);
+        if (old != null && !old.equals(action)) {
+            throw new IllegalStateException("Conflito SLR no estado " + state + " em '" + terminal + "': " + old + " / " + action);
+        }
     }
 }

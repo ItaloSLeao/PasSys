@@ -39,7 +39,10 @@ public final class SlrParser {
             if (action == null) {
                 diagnostics.add(new Diagnostic(Diagnostic.Phase.SINTATICO, "UNEXPECTED_TOKEN",
                         "Encontrado '" + token.getLexeme() + "'; esperado: " + String.join(", ", table.expected(state)), token));
-                return null;
+                if (token.getType() == TokenType.EOF) return null;
+                cursor = recover(table, tokens, states, nodes, cursor);
+                if (cursor < 0) return null;
+                continue;
             }
             switch (action.kind) {
                 case SHIFT:
@@ -64,5 +67,73 @@ public final class SlrParser {
             }
         }
         return null;
+    }
+
+    /** Modo pânico LR (Aho et al.): sincroniza via GOTO em não-terminais de comando
+     * ou declaração sem destruir o escopo do programa principal. */
+    private int recover(SlrTable table, List<Token> tokens, List<Integer> states, List<ParseNode> nodes, int cursor) {
+        boolean acceptsElse = false;
+        for (int s : states) {
+            Integer target = table.goTo(s, "Matched");
+            if (target != null && table.action(target, "else") != null) { acceptsElse = true; break; }
+        }
+        int depth = 0;
+        while (cursor < tokens.size() - 1) {
+            String t = terminal(tokens.get(cursor));
+            if (t.equals("begin")) {
+                depth++;
+            } else if (t.equals("end")) {
+                if (depth == 0) break;
+                depth--;
+            } else if (depth == 0 && (t.equals(";") || t.equals(".") || (acceptsElse && t.equals("else")))) {
+                break;
+            }
+            cursor++;
+        }
+        String boundary = terminal(tokens.get(cursor));
+        if (boundary.equals(";") || boundary.equals("else")) {
+            for (int i = states.size() - 1; i >= 0; i--) {
+                Integer target = table.goTo(states.get(i), "Matched");
+                if (target != null && table.action(target, boundary) != null) {
+                    trimStack(states, nodes, i + 1);
+                    nodes.add(new ParseNode("Matched", null, Collections.emptyList()));
+                    states.add(target);
+                    return cursor;
+                }
+            }
+        }
+        if (boundary.equals("end")) {
+            for (int i = states.size() - 1; i >= 0; i--) {
+                int s = states.get(i);
+                if (table.action(s, "end") != null) {
+                    trimStack(states, nodes, i + 1);
+                    return cursor;
+                }
+                Integer target = table.goTo(s, "Statements");
+                if (target != null && table.action(target, "end") != null) {
+                    trimStack(states, nodes, i + 1);
+                    nodes.add(new ParseNode("Statements", null, Collections.emptyList()));
+                    states.add(target);
+                    return cursor;
+                }
+            }
+        }
+        if (boundary.equals(";")) {
+            for (int i = states.size() - 1; i >= 0; i--) {
+                Integer target = table.goTo(states.get(i), "Declaration");
+                if (target != null) {
+                    trimStack(states, nodes, i + 1);
+                    nodes.add(new ParseNode("Declaration", null, Collections.emptyList()));
+                    states.add(target);
+                    return cursor + 1;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private void trimStack(List<Integer> states, List<ParseNode> nodes, int keepStates) {
+        states.subList(keepStates, states.size()).clear();
+        nodes.subList(keepStates - 1, nodes.size()).clear();
     }
 }

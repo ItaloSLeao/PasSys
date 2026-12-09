@@ -44,6 +44,25 @@ public final class SlrTable {
     public Integer goTo(int state, String symbol) { return transitions.get(state).get(symbol); }
     public Set<String> expected(int state) { return Collections.unmodifiableSet(actions.get(state).keySet()); }
 
+    // --- Acessores somente leitura, usados pelo visualizador ---
+    /** Transições do estado: símbolo (terminal ou não terminal) para estado destino. */
+    public Map<String, Integer> transitionsFrom(int state) { return Collections.unmodifiableMap(transitions.get(state)); }
+    /** Linha ACTION do estado: terminal para ação. */
+    public Map<String, Action> actionsOf(int state) { return Collections.unmodifiableMap(actions.get(state)); }
+    public Set<String> firstSet(String nonterminal) { return Collections.unmodifiableSet(first.get(nonterminal)); }
+    public Set<String> followSet(String nonterminal) { return Collections.unmodifiableSet(follow.get(nonterminal)); }
+    /** Itens LR(0) do estado, já formatados com o ponto: A -> alfa • beta. */
+    public List<String> stateItems(int state) {
+        List<String> result = new ArrayList<>();
+        for (Item item : states.get(state)) {
+            Production p = grammar.productions().get(item.production);
+            List<String> right = new ArrayList<>(p.right);
+            right.add(item.dot, "•");
+            result.add(p.left + " → " + String.join(" ", right));
+        }
+        return result;
+    }
+
     /** FIRST de uma sequência: propaga pelos símbolos anuláveis, acrescentando
      * epsilon somente quando toda a sequência pode desaparecer (inclusive vazia). */
     private Set<String> firstOf(List<String> sequence) {

@@ -20,7 +20,10 @@ public final class MiniPascalCompiler {
         return new AnalysisResult(Collections.emptyList(), Collections.singletonList(
                 new Diagnostic(Diagnostic.Phase.IO, "READ_FAILURE", e.getMessage(), 1, 1)), null);
     }
-    public AnalysisResult analyze(Reader reader) {
+    /** Igual a {@link #analyze(String)}, mas devolve também o rastro passo a passo do SLR. */
+    public AnalysisResult analyzeWithTrace(String source) { return analyze(new StringReader(source), new ArrayList<ParseStep>()); }
+    public AnalysisResult analyze(Reader reader) { return analyze(reader, null); }
+    private AnalysisResult analyze(Reader reader, List<ParseStep> steps) {
         List<Token> tokens = new ArrayList<>();
         List<Diagnostic> diagnostics = new ArrayList<>();
         try {
@@ -39,8 +42,8 @@ public final class MiniPascalCompiler {
         }
         // Evita erros sintáticos em cascata sobre um fluxo léxico já corrompido.
         if (!diagnostics.isEmpty()) return new AnalysisResult(tokens, diagnostics, null);
-        ParseNode tree = new SlrParser().parse(tokens, diagnostics);
+        ParseNode tree = new SlrParser().parse(tokens, diagnostics, steps);
         if (tree != null && diagnostics.isEmpty()) new SemanticAnalyzer(diagnostics).analyze(tree);
-        return new AnalysisResult(tokens, diagnostics, tree);
+        return new AnalysisResult(tokens, diagnostics, tree, steps == null ? Collections.<ParseStep>emptyList() : steps);
     }
 }

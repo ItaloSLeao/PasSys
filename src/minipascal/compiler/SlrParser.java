@@ -25,7 +25,17 @@ public final class SlrParser {
         }
     }
 
+    /** Consome um fluxo terminado por EOF. Invariante das pilhas: existe um
+     * estado a mais que nós; a pilha de estados começa em 0. Cada redução
+     * substitui exatamente seu lado direito por um nó do lado esquerdo. */
     public ParseNode parse(List<Token> tokens, List<Diagnostic> diagnostics) {
+        return parse(tokens, diagnostics, null);
+    }
+
+    /** Mesmo algoritmo, mas, se {@code steps} não for null, registra cada passo
+     * (pilha, lookahead e ação) para o visualizador. O registro só observa:
+     * nenhuma decisão do parser depende dele. */
+    public ParseNode parse(List<Token> tokens, List<Diagnostic> diagnostics, List<ParseStep> steps) {
         SlrTable table = table();
         List<Integer> states = new ArrayList<>();
         List<ParseNode> nodes = new ArrayList<>();
@@ -37,31 +47,63 @@ public final class SlrParser {
             int state = states.get(states.size() - 1);
             SlrTable.Action action = table.action(state, terminal);
             if (action == null) {
-                diagnostics.add(new Diagnostic(Diagnostic.Phase.SINTATICO, "UNEXPECTED_TOKEN",
-                        "Encontrado '" + token.getLexeme() + "'; esperado: " + String.join(", ", table.expected(state)), token));
-                if (token.getType() == TokenType.EOF) return null;
+                String expected = "Encontrado '" + token.getLexeme() + "'; esperado: " + String.join(", ", table.expected(state));
+                diagnostics.add(new Diagnostic(Diagnostic.Phase.SINTATICO, "UNEXPECTED_TOKEN", expected, token));
+                if (token.getType() == TokenType.EOF) {
+                    if (steps != null) steps.add(new ParseStep(steps.size() + 1, ParseStep.Kind.ERROR, states, nodes,
+                            cursor, token, terminal, null, -1, -1, "Erro sintático: " + expected + ". Fim da entrada: análise interrompida."));
+                    return null;
+                }
+                List<Integer> beforeStates = steps == null ? null : new ArrayList<>(states);
+                List<ParseNode> beforeNodes = steps == null ? null : new ArrayList<>(nodes);
+                int before = cursor;
                 cursor = recover(table, tokens, states, nodes, cursor);
+                if (steps != null) {
+                    String note = cursor < 0 ? "Não foi possível se recuperar: análise interrompida."
+                            : "Recuperação (modo pânico): descartou " + (cursor - before) + " token(s) e a pilha ficou com "
+                            + (states.size() - 1) + " símbolo(s).";
+                    steps.add(new ParseStep(steps.size() + 1, ParseStep.Kind.ERROR, beforeStates, beforeNodes,
+                            before, token, terminal, null, -1, -1, "Erro sintático: " + expected + ". " + note));
+                }
                 if (cursor < 0) return null;
                 continue;
             }
             switch (action.kind) {
                 case SHIFT:
+                    if (steps != null) steps.add(new ParseStep(steps.size() + 1, ParseStep.Kind.SHIFT, states, nodes,
+                            cursor, token, terminal, null, action.value, -1,
+                            "Shift: lê '" + token.getLexeme() + "' (" + terminal + ") e empilha o estado " + action.value));
                     states.add(action.value);
                     nodes.add(new ParseNode(terminal, token, Collections.emptyList()));
                     cursor++;
                     break;
                 case REDUCE:
+                    // Produções epsilon removem zero elementos. O novo estado
+                    // depende do topo que restou e do não terminal reduzido.
                     Production p = table.grammar.productions().get(action.value);
                     int start = nodes.size() - p.right.size();
                     List<ParseNode> children = new ArrayList<>(nodes.subList(start, nodes.size()));
+                    List<Integer> beforeStates = steps == null ? null : new ArrayList<>(states);
+                    List<ParseNode> beforeNodes = steps == null ? null : new ArrayList<>(nodes);
                     nodes.subList(start, nodes.size()).clear();
                     states.subList(states.size() - p.right.size(), states.size()).clear();
-                    Integer target = table.goTo(states.get(states.size() - 1), p.left);
+                    int exposed = states.get(states.size() - 1);
+                    Integer target = table.goTo(exposed, p.left);
                     if (target == null) throw new IllegalStateException("GOTO ausente para " + p);
+                    if (steps != null) steps.add(new ParseStep(steps.size() + 1, ParseStep.Kind.REDUCE, beforeStates, beforeNodes,
+                            cursor, token, terminal, p, target, exposed,
+                            "Reduce r" + p.index + ": " + p.left + " → " + (p.right.isEmpty() ? "ε" : String.join(" ", p.right))
+                            + "  |  desempilha " + p.right.size() + " símbolo(s); o topo passa a ser o estado " + exposed
+                            + "; GOTO[" + exposed + ", " + p.left + "] = " + target));
                     nodes.add(new ParseNode(p.left, null, children));
                     states.add(target);
                     break;
                 case ACCEPT:
+                    if (steps != null) steps.add(new ParseStep(steps.size() + 1, ParseStep.Kind.ACCEPT, states, nodes,
+                            cursor, token, terminal, null, -1, -1, diagnostics.isEmpty() ? "Accept: a entrada foi reconhecida como um programa válido"
+                            : "Accept: o analisador chegou ao fim da entrada, mas houve erros sintáticos antes (a entrada NÃO é válida)"));
+                    // A fachada mantém diagnósticos de recuperação; esta árvore
+                    // só chega à semântica se nenhum erro tiver sido emitido.
                     return nodes.get(0);
                 default: throw new IllegalStateException("Ação desconhecida");
             }

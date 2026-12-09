@@ -37,6 +37,7 @@ public final class SlrTable {
         this.grammar = grammar;
         computeFirstFollow();
         buildStates();
+        buildActions();
     }
     public int stateCount() { return states.size(); }
     public Action action(int state, String terminal) { return actions.get(state).get(terminal); }
@@ -133,5 +134,49 @@ public final class SlrTable {
         if (old != null && !old.equals(action)) {
             throw new IllegalStateException("Conflito SLR no estado " + state + " em '" + terminal + "': " + old + " / " + action);
         }
+    }
+    /** A restrição das reduções a FOLLOW(A) é a decisão específica de SLR(1).
+     * Transições terminais geram shift; só a produção aumentada gera accept. */
+    private void buildActions() {
+        for (int i = 0; i < states.size(); i++) {
+            for (Map.Entry<String, Integer> edge : transitions.get(i).entrySet()) {
+                if (grammar.terminals().contains(edge.getKey())) put(i, edge.getKey(), new Action(Kind.SHIFT, edge.getValue()));
+            }
+            for (Item item : states.get(i)) {
+                Production p = grammar.productions().get(item.production);
+                if (item.dot != p.right.size()) continue;
+                if (p.index == 0) put(i, Grammar.EOF, new Action(Kind.ACCEPT, 0));
+                else for (String terminal : follow.get(p.left)) put(i, terminal, new Action(Kind.REDUCE, p.index));
+            }
+        }
+    }
+
+    /** Exporta a evidência do algoritmo para estudo e apresentação do trabalho. */
+    public String describe() {
+        StringBuilder out = new StringBuilder("SLR(1) - conflitos: 0\nPRODUCOES\n");
+        for (Production p : grammar.productions()) out.append(p).append('\n');
+        out.append("\nFIRST / FOLLOW\n");
+        for (String n : grammar.nonterminals()) out.append(n).append(" FIRST=").append(display(first.get(n)))
+                .append(" FOLLOW=").append(follow.get(n)).append('\n');
+        for (int i = 0; i < states.size(); i++) {
+            out.append("\nESTADO ").append(i).append('\n');
+            for (Item item : states.get(i)) {
+                Production p = grammar.productions().get(item.production);
+                List<String> right = new ArrayList<>(p.right);
+                right.add(item.dot, "•");
+                out.append("  ").append(p.left).append(" -> ").append(String.join(" ", right)).append('\n');
+            }
+            out.append("ACTION ").append(actions.get(i)).append('\n').append("GOTO ");
+            for (Map.Entry<String, Integer> e : transitions.get(i).entrySet()) {
+                if (grammar.nonterminals().contains(e.getKey())) out.append(e.getKey()).append('=').append(e.getValue()).append(' ');
+            }
+            out.append('\n');
+        }
+        return out.toString();
+    }
+    private String display(Set<String> symbols) {
+        List<String> readable = new ArrayList<>();
+        for (String symbol : symbols) readable.add(symbol.equals(Grammar.EPSILON) ? "ε" : symbol);
+        return readable.toString();
     }
 }

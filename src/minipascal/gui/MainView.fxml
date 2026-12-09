@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.Cursor?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="620.0" prefWidth="860.0" spacing="10.0" styleClass="root-vbox" stylesheets="@rainbow.css" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="minipascal.gui.LexerController">
+    <padding>
+        <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+    </padding>
+    <children>
+        <!-- Título -->
+        <Label alignment="CENTER" maxWidth="1.7976931348623157E308" styleClass="title-label" text="Analisador Sintático — PasSyn">
+            <font>
+                <Font name="Liga SFMono Nerd Font Bold" size="24.0" />
+            </font>
+        </Label>
+
+        <!-- Barra de ações: Abrir arquivo + status + Salvar saída -->
+        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="toolbar-hbox">
+            <children>
+                <!-- Botão Abrir Arquivo -->
+                <Button mnemonicParsing="false" onAction="#abrirArquivo" styleClass="open-button" text="📂  Abrir Arquivo .txt">
+                    <font>
+                        <Font name="JetBrains Mono ExtraBold" size="13.0" />
+                    </font>
+                    <padding>
+                        <Insets bottom="8.0" left="14.0" right="14.0" top="8.0" />
+                    </padding>
+                    <cursor>
+                        <Cursor fx:constant="HAND" />
+                    </cursor>
+                </Button>
+
+                <!-- Label mostrando o arquivo selecionado -->
+                <Label fx:id="fileNameLabel" maxWidth="1.7976931348623157E308" styleClass="file-label" text="Nenhum arquivo selecionado" HBox.hgrow="ALWAYS">
+                    <font>
+                        <Font name="Fira Code Medium" size="12.0" />
+                    </font>
+                </Label>
+
+                <!-- Botão Salvar Saída -->
+                <Button mnemonicParsing="false" onAction="#salvarSaida" styleClass="save-button" text="💾  Salvar Saída .txt">
+                    <font>
+                        <Font name="JetBrains Mono ExtraBold" size="13.0" />
+                    </font>
+                    <padding>
+                        <Insets bottom="8.0" left="14.0" right="14.0" top="8.0" />
+                    </padding>
+                    <cursor>
+                        <Cursor fx:constant="HAND" />
+                    </cursor>
+                </Button>
+            </children>
+        </HBox>
+
+        <!-- Painéis de entrada e saída -->
+        <SplitPane dividerPositions="0.5" styleClass="split-pane" VBox.vgrow="ALWAYS">
+            <items>
+                <!-- Painel esquerdo: entrada -->
+                <VBox spacing="5.0" styleClass="panel-vbox">
+                    <children>
+                        <Label styleClass="section-label" text="Código Fonte (Entrada):">
+                            <font>
+                                <Font name="Fira Code Medium" size="13.0" />
+                            </font>
+                        </Label>
+                        <TextArea fx:id="inputArea" promptText="Abra um arquivo .txt ou cole o código PasSyn aqui..." styleClass="text-area" VBox.vgrow="ALWAYS">
+                            <font>
+                                <Font name="Consolas" size="13.0" />
+                            </font>
+                        </TextArea>
+                    </children>
+                </VBox>
+
+                <!-- Painel direito: saída -->
+                <VBox spacing="5.0" styleClass="panel-vbox">
+                    <children>
+                        <Label styleClass="section-label" text="Resultado ou Tokens (Saída):">
+                            <font>
+                                <Font name="Fira Code Medium" size="13.0" />
+                            </font>
+                        </Label>
+                        <TextArea fx:id="outputArea" editable="false" wrapText="true" promptText="Analise o programa para obter OK ou diagnósticos com linha e coluna." styleClass="text-area" VBox.vgrow="ALWAYS">
+                            <font>
+                                <Font name="Consolas" size="13.0" />
+                            </font>
+                        </TextArea>
+                    </children>
+                </VBox>
+            </items>
+        </SplitPane>
+
+        <!-- Botão Analisar -->
+        <HBox spacing="10.0">
+        <Button fx:id="lexicalButton" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" mnemonicParsing="false" onAction="#analisarCodigo" styleClass="analyze-button" text="Listar Tokens">
+            <font>
+                <Font name="JetBrains Mono ExtraBold" size="16.0" />
+            </font>
+            <padding>
+                <Insets bottom="10.0" top="10.0" />
+            </padding>
+            <cursor>
+                <Cursor fx:constant="HAND" />
+            </cursor>
+        </Button>
+        <Button fx:id="analyzeButton" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" mnemonicParsing="false" onAction="#analisarPrograma" styleClass="analyze-button" text="Analisar Programa (SLR)">
+            <font>
+                <Font name="JetBrains Mono ExtraBold" size="16.0" />
+            </font>
+            <padding>
+                <Insets bottom="10.0" left="12.0" right="12.0" top="10.0" />
+            </padding>
+            <cursor>
+                <Cursor fx:constant="HAND" />
+            </cursor>
+        </Button>
+        </HBox>
+    </children>
+</VBox>

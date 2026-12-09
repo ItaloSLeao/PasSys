@@ -46,6 +46,8 @@ public class LexerController {
     }
     @FXML void analisarCodigo(ActionEvent event) { analyze(false); }
     @FXML void analisarPrograma(ActionEvent event) { analyze(true); }
+    /** Abre a janela que reproduz a análise SLR(1) passo a passo para a entrada atual. */
+    @FXML void visualizarAnalise(ActionEvent event) { TraceWindow.open(inputArea.getScene().getWindow(), inputArea.getText()); }
 
     /** Captura uma revisão e devolve o trabalho à thread JavaFX via Task.
      * A comparação de revisões impede uma tarefa antiga de sobrescrever o texto

@@ -198,3 +198,308 @@
     -fx-font-style: italic;
 }
 
+/* ============================================================
+   Visualizador da análise SLR(1)
+   Mesmo tema (preto + arco-íris). Tudo escopado em .trace-root
+   ou em classes próprias: a janela principal não é afetada.
+   ============================================================ */
+
+/* ---------- Abas ---------- */
+.trace-root .tab-pane {
+    -fx-background-color: #000000;
+}
+.trace-root .tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: #000000;
+}
+.trace-root .tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: #0a0a0a;
+    -fx-background-radius: 6 6 0 0;
+    -fx-border-color: #3a2a80 #3a2a80 transparent #3a2a80;
+    -fx-border-radius: 6 6 0 0;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+}
+.trace-root .tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: linear-gradient(to right, #1a0030, #000820);
+    -fx-border-color: #ff00ff #8b00ff transparent #0077ff;
+    -fx-border-width: 2;
+}
+.trace-root .tab .tab-label {
+    -fx-text-fill: #9a8cc0;
+    -fx-font-family: "Fira Code Medium";
+    -fx-font-size: 12px;
+}
+.trace-root .tab:selected .tab-label {
+    -fx-text-fill: #ffffff;
+}
+.trace-root .tab-pane > .tab-content-area {
+    -fx-background-color: #000000;
+    -fx-padding: 6 0 0 0;
+}
+.trace-root .tab-pane > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: #14102a;
+}
+
+/* ---------- ScrollPane / barras ---------- */
+.trace-root .scroll-pane,
+.trace-root .automaton-scroll,
+.trace-root .trace-scroll {
+    -fx-background-color: #000000;
+    -fx-background-insets: 0;
+    -fx-padding: 1;
+}
+.trace-root .scroll-pane > .viewport {
+    -fx-background-color: #000000;
+}
+.trace-root .scroll-pane > .corner {
+    -fx-background-color: #111111;
+}
+.trace-root .trace-scroll,
+.trace-root .automaton-scroll {
+    -fx-border-color: #3a2a80;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+}
+.trace-root .scroll-bar {
+    -fx-background-color: #111111;
+}
+.trace-root .scroll-bar .thumb {
+    -fx-background-color: linear-gradient(to bottom, #8b00ff, #0077ff);
+    -fx-background-radius: 4;
+}
+.trace-root .scroll-bar .track {
+    -fx-background-color: #1a1a1a;
+}
+.trace-root .scroll-bar .increment-button,
+.trace-root .scroll-bar .decrement-button {
+    -fx-background-color: #111111;
+    -fx-padding: 2;
+}
+.trace-root .scroll-bar .increment-arrow,
+.trace-root .scroll-bar .decrement-arrow {
+    -fx-background-color: #8b00ff;
+}
+
+/* ---------- Slider ---------- */
+.trace-root .slider .track {
+    -fx-background-color: #1a1a2a;
+    -fx-background-radius: 4;
+    -fx-border-color: #3a2a80;
+    -fx-border-radius: 4;
+}
+.trace-root .slider .thumb {
+    -fx-background-color: linear-gradient(to bottom, #ff00ff, #0077ff);
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(gaussian, #aa00ff, 4, 0.3, 0, 0);
+}
+
+/* ---------- Tabelas ---------- */
+.trace-root .table-view {
+    -fx-background-color: #0a0a0a;
+    -fx-control-inner-background: #0d0d0d;
+    -fx-control-inner-background-alt: #11111b;
+    -fx-table-cell-border-color: #1c1c30;
+    -fx-border-color: linear-gradient(to bottom, #8b00ff, #0077ff, #00ff00);
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 13px;
+}
+.trace-root .table-view .column-header-background {
+    -fx-background-color: #0a0a0a;
+}
+.trace-root .table-view .column-header,
+.trace-root .table-view .filler {
+    -fx-background-color: #160c2e;
+    -fx-border-color: #3a2a80;
+    -fx-border-width: 0 1 1 0;
+    -fx-size: 28;
+}
+.trace-root .table-view .column-header .label {
+    -fx-text-fill: #ffffff;
+    -fx-font-family: "Fira Code Medium";
+    -fx-font-size: 12px;
+}
+.trace-root .table-view .table-row-cell {
+    -fx-background-color: transparent;
+}
+.trace-root .table-view .table-row-cell:odd {
+    -fx-background-color: #11111b;
+}
+.trace-root .table-view .table-cell {
+    -fx-text-fill: #e0e0ff;
+    -fx-border-color: #1c1c30;
+    -fx-border-width: 0 1 0 0;
+}
+.trace-root .table-view .table-row-cell:selected {
+    -fx-background-color: #2a0070;
+}
+.trace-root .table-view .table-row-cell:selected .table-cell {
+    -fx-text-fill: #ffffff;
+}
+.trace-root .table-view .row-shift .table-cell { -fx-text-fill: #7dffbd; }
+.trace-root .table-view .row-reduce .table-cell { -fx-text-fill: #ffd966; }
+.trace-root .table-view .row-accept .table-cell { -fx-text-fill: #66e0ff; -fx-font-weight: bold; }
+.trace-root .table-view .row-error .table-cell { -fx-text-fill: #ff7788; -fx-font-weight: bold; }
+.trace-root .table-view .row-active { -fx-background-color: #3a2f00; }
+.trace-root .table-view .row-active .table-cell { -fx-text-fill: #ffff66; -fx-font-weight: bold; }
+
+/* Células da tabela ACTION/GOTO */
+.trace-root .table-view .cell-shift { -fx-text-fill: #7dffbd; }
+.trace-root .table-view .cell-reduce { -fx-text-fill: #ffd966; }
+.trace-root .table-view .cell-current-row { -fx-background-color: #14263f; }
+.trace-root .table-view .cell-action {
+    -fx-background-color: #ffee00;
+    -fx-text-fill: #000000;
+    -fx-font-weight: bold;
+}
+.trace-root .table-view .cell-goto {
+    -fx-background-color: #ff00ff;
+    -fx-text-fill: #000000;
+    -fx-font-weight: bold;
+}
+.trace-root .table-view .placeholder .label {
+    -fx-text-fill: #888899;
+}
+
+/* ---------- Árvore ---------- */
+.trace-root .tree-view {
+    -fx-background-color: #0a0a0a;
+    -fx-control-inner-background: #0d0d0d;
+    -fx-border-color: linear-gradient(to bottom, #8b00ff, #0077ff, #00ff00);
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 13px;
+}
+.trace-root .tree-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e0e0ff;
+}
+.trace-root .tree-cell:selected {
+    -fx-background-color: #2a0070;
+    -fx-text-fill: #ffffff;
+}
+.trace-root .tree-cell .tree-disclosure-node .arrow {
+    -fx-background-color: #00ff88;
+}
+
+/* ---------- Botões de modo e caixa de seleção ---------- */
+.trace-root .mode-button {
+    -fx-background-color: #0a0a0a;
+    -fx-text-fill: #9a8cc0;
+    -fx-border-color: #3a2a80;
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+.trace-root .mode-button:selected {
+    -fx-background-color: linear-gradient(to right, #1a0030, #000820);
+    -fx-text-fill: #ffffff;
+    -fx-border-color: linear-gradient(to right, #ff0000, #ff7700, #ffff00, #00ff00, #0077ff, #8b00ff, #ff00ff);
+    -fx-effect: dropshadow(gaussian, #7700cc, 3, 0.2, 0, 0);
+}
+.trace-root .check-box {
+    -fx-text-fill: #e0e0ff;
+}
+.trace-root .check-box .box {
+    -fx-background-color: #0a0a0a;
+    -fx-border-color: #8b00ff;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+.trace-root .check-box:selected .mark {
+    -fx-background-color: #00ff88;
+}
+.trace-root .tooltip {
+    -fx-background-color: #14102a;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #8b00ff;
+}
+
+/* ---------- Faixa de tokens (entrada) ---------- */
+.trace-root .token-flow {
+    -fx-background-color: #000000;
+}
+.token-chip {
+    -fx-padding: 2 9 2 9;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-border-width: 1;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 13px;
+}
+.token-consumed {
+    -fx-text-fill: #55557a;
+    -fx-background-color: #08080c;
+    -fx-border-color: #20203a;
+}
+.token-pending {
+    -fx-text-fill: #e0e0ff;
+    -fx-background-color: #0d0d1a;
+    -fx-border-color: #3a2a80;
+}
+.token-current {
+    -fx-text-fill: #000000;
+    -fx-font-weight: bold;
+    -fx-background-color: linear-gradient(to right, #ffff00, #00ff88);
+    -fx-border-color: #ffffff;
+    -fx-effect: dropshadow(gaussian, #00ff88, 8, 0.4, 0, 0);
+}
+
+/* ---------- Faixa com a ação do passo ---------- */
+.trace-action {
+    -fx-background-color: #0a0a0a;
+    -fx-background-radius: 6;
+    -fx-border-color: linear-gradient(to right, #ff0000, #ff7700, #ffff00, #00ff00, #0077ff, #8b00ff, #ff00ff);
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-padding: 6 12 6 12;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 14px;
+    -fx-text-fill: #e0e0ff;
+}
+.trace-action.act-shift  { -fx-text-fill: #7dffbd; }
+.trace-action.act-reduce { -fx-text-fill: #ffd966; }
+.trace-action.act-accept { -fx-text-fill: #66e0ff; }
+.trace-action.act-error  { -fx-text-fill: #ff7788; }
+
+/* ---------- Pilha ---------- */
+.stack-row {
+    -fx-alignment: center-left;
+}
+.stack-state {
+    -fx-min-width: 64;
+    -fx-alignment: center;
+    -fx-padding: 4 8 4 8;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #9a8cc0;
+    -fx-background-color: #0b0b14;
+    -fx-border-color: #3a2a80;
+    -fx-border-width: 1 0 1 1;
+    -fx-background-radius: 5 0 0 5;
+    -fx-border-radius: 5 0 0 5;
+}
+.stack-symbol {
+    -fx-padding: 4 10 4 10;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 14px;
+    -fx-text-fill: #e0e0ff;
+    -fx-background-color: #0d0d1a;
+    -fx-border-color: #3a2a80;
+    -fx-border-width: 1;
+    -fx-background-radius: 0 5 5 0;
+    -fx-border-radius: 0 5 5 0;
+}
+.stack-top .stack-state    { -fx-text-fill: #000000; -fx-background-color: #00ff88; -fx-border-color: #00ff88; }
+.stack-top .stack-symbol   { -fx-border-color: #00ff88; -fx-text-fill: #ffffff; }
+.stack-pop .stack-state    { -fx-text-fill: #000000; -fx-background-color: #ff3355; -fx-border-color: #ff3355; }
+.stack-pop .stack-symbol   { -fx-border-color: #ff3355; -fx-text-fill: #ff8899; -fx-background-color: #2a0610; }
+.stack-exposed .stack-state  { -fx-text-fill: #000000; -fx-background-color: #ffff00; -fx-border-color: #ffff00; }
+.stack-exposed .stack-symbol { -fx-border-color: #ffff00; -fx-text-fill: #ffff99; }
+.stack-ghost .stack-state  { -fx-text-fill: #ff00ff; -fx-background-color: #1a001d; -fx-border-color: #ff00ff; -fx-border-style: dashed; }
+.stack-ghost .stack-symbol { -fx-text-fill: #ff88ff; -fx-background-color: #1a001d; -fx-border-color: #ff00ff; -fx-border-style: dashed; }
+.stack-row:hover { -fx-cursor: hand; -fx-effect: dropshadow(gaussian, #8b00ff, 5, 0.3, 0, 0); }

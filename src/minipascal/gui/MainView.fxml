@@ -121,6 +121,17 @@
                 <Cursor fx:constant="HAND" />
             </cursor>
         </Button>
+        <Button fx:id="visualizeButton" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" mnemonicParsing="false" onAction="#visualizarAnalise" styleClass="analyze-button" text="Visualizar Passos (SLR)">
+            <font>
+                <Font name="JetBrains Mono ExtraBold" size="16.0" />
+            </font>
+            <padding>
+                <Insets bottom="10.0" left="12.0" right="12.0" top="10.0" />
+            </padding>
+            <cursor>
+                <Cursor fx:constant="HAND" />
+            </cursor>
+        </Button>
         </HBox>
     </children>
 </VBox>

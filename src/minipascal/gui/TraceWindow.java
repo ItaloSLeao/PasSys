@@ -205,6 +205,7 @@ final class TraceWindow {
         left.setMinWidth(300);
         left.setPrefWidth(400);
 
+        buildTabs();
 
         SplitPane main = new SplitPane(left, tabs);
         main.setDividerPositions(0.29);
@@ -219,6 +220,314 @@ final class TraceWindow {
     }
 
     private Slider speedRate;
+
+    private void buildTabs() {
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        stepsTab = new Tab("Passos", buildStepsTable());
+        actionTab = new Tab("Tabela ACTION / GOTO", buildActionTable());
+        automatonTab = new Tab("Autômato LR(0)", buildAutomaton());
+        treeTab = new Tab("Árvore sintática", buildTree());
+        grammarTab = new Tab("Gramática, FIRST e FOLLOW", buildGrammar());
+        diagTab = new Tab("Diagnósticos", buildDiagnostics());
+        tabs.getTabs().addAll(stepsTab, actionTab, automatonTab, treeTab, grammarTab, diagTab);
+        tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> update());
+        // Sem passos (erro léxico), a aba útil é a de diagnósticos.
+        if (steps.isEmpty()) tabs.getSelectionModel().select(diagTab);
+    }
+
+    // ---- aba Passos
+    private Node buildStepsTable() {
+        stepsTable.setItems(javafx.collections.FXCollections.observableArrayList(steps));
+        stepsTable.setPlaceholder(new Label("O analisador sintático não foi executado (veja Diagnósticos)."));
+        stepsTable.getColumns().add(column("#", 54, s -> String.valueOf(s.number)));
+        TableColumn<ParseStep, String> stackColumn = column("Pilha (estado símbolo estado ...)", 430, s -> stackText(s));
+        // O que importa é o topo da pilha: se faltar espaço, corta o começo.
+        stackColumn.setCellFactory(c -> new TableCell<ParseStep, String>() {
+            { setTextOverrun(OverrunStyle.LEADING_ELLIPSIS); }
+            @Override protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty ? null : item);
+            }
+        });
+        stepsTable.getColumns().add(stackColumn);
+        stepsTable.getColumns().add(column("Entrada restante", 260, s -> remainingText(s)));
+        stepsTable.getColumns().add(column("Ação", 340, s -> actionText(s)));
+        stepsTable.setRowFactory(tv -> {
+            TableRow<ParseStep> row = new TableRow<ParseStep>() {
+                @Override protected void updateItem(ParseStep item, boolean empty) {
+                    super.updateItem(item, empty);
+                    getStyleClass().removeAll("row-shift", "row-reduce", "row-accept", "row-error");
+                    if (!empty && item != null) getStyleClass().add("row-" + item.kind.name().toLowerCase(Locale.ROOT));
+                }
+            };
+            return row;
+        });
+        stepsTable.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            if (!updating && b.intValue() >= 0) goTo(b.intValue());
+        });
+        return stepsTable;
+    }
+
+    private TableColumn<ParseStep, String> column(String title, double width, java.util.function.Function<ParseStep, String> f) {
+        TableColumn<ParseStep, String> c = new TableColumn<>(title);
+        c.setPrefWidth(width);
+        c.setSortable(false);
+        c.setCellValueFactory(d -> new SimpleStringProperty(f.apply(d.getValue())));
+        return c;
+    }
+
+    private String stackText(ParseStep s) {
+        StringBuilder sb = new StringBuilder(String.valueOf(s.states.get(0)));
+        for (int i = 0; i < s.nodes.size(); i++)
+            sb.append(' ').append(symbolText(s.nodes.get(i))).append(' ').append(s.states.get(i + 1));
+        return sb.toString();
+    }
+
+    private String remainingText(ParseStep s) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = s.cursor; i < tokens.size() && i < s.cursor + 14; i++) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(tokens.get(i).getType() == TokenType.EOF ? "$" : tokens.get(i).getLexeme());
+        }
+        if (s.cursor + 14 < tokens.size()) sb.append(" …");
+        return sb.toString();
+    }
+
+    private String actionText(ParseStep s) {
+        switch (s.kind) {
+            case SHIFT: return "shift s" + s.target;
+            case REDUCE: return "reduce r" + s.production.index + ": " + s.production.left + " → "
+                    + (s.production.right.isEmpty() ? "ε" : String.join(" ", s.production.right));
+            case ACCEPT: return "accept";
+            default: return "erro sintático";
+        }
+    }
+
+    private String symbolText(ParseNode n) {
+        if (n.token == null) return n.symbol;
+        String lex = n.token.getLexeme();
+        return n.symbol.equals(lex.toLowerCase(Locale.ROOT)) ? lex : n.symbol + ":" + lex;
+    }
+
+    // ---- aba ACTION / GOTO
+    private Node buildActionTable() {
+        actionTable.setFixedCellSize(26);
+        actionTable.setPlaceholder(new Label(""));
+        List<Integer> rows = new ArrayList<>();
+        for (int i = 0; i < table.stateCount(); i++) rows.add(i);
+        actionTable.setItems(javafx.collections.FXCollections.observableArrayList(rows));
+
+        TableColumn<Integer, String> st = new TableColumn<>("Estado");
+        st.setPrefWidth(64);
+        st.setSortable(false);
+        st.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue())));
+        st.setCellFactory(c -> new TableCell<Integer, String>() {
+            @Override protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                getStyleClass().remove("cell-current-row");
+                setText(empty ? null : item);
+                if (!empty && step() != null && getIndex() == step().topState()) getStyleClass().add("cell-current-row");
+            }
+        });
+        TableColumn<Integer, String> action = new TableColumn<>("ACTION  (s = shift, r = reduce, acc = aceita)");
+        for (String t : table.grammar.terminals()) action.getColumns().add(symbolColumn(t, true));
+        TableColumn<Integer, String> goTo = new TableColumn<>("GOTO");
+        for (String nt : table.grammar.nonterminals()) if (!nt.equals("Start")) goTo.getColumns().add(symbolColumn(nt, false));
+        action.setSortable(false);
+        goTo.setSortable(false);
+        actionTable.getColumns().add(st);
+        actionTable.getColumns().add(action);
+        actionTable.getColumns().add(goTo);
+
+        Label hint = new Label("Célula amarela = ACTION[topo, lookahead] consultada no passo; célula magenta = GOTO[estado exposto, não terminal] "
+                + "usada após um reduce; linha realçada = estado no topo da pilha.");
+        hint.setWrapText(true);
+        hint.getStyleClass().add("file-label");
+        VBox box = new VBox(6, hint, actionTable);
+        VBox.setVgrow(actionTable, Priority.ALWAYS);
+        return box;
+    }
+
+    private TableColumn<Integer, String> symbolColumn(final String symbol, final boolean isAction) {
+        TableColumn<Integer, String> c = new TableColumn<>(symbol);
+        c.setPrefWidth(Math.max(58, symbol.length() * 9 + 22));
+        c.setSortable(false);
+        c.setCellValueFactory(d -> new SimpleStringProperty(cellText(d.getValue(), symbol, isAction)));
+        c.setCellFactory(col -> new TableCell<Integer, String>() {
+            @Override protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                getStyleClass().removeAll("cell-action", "cell-goto", "cell-current-row", "cell-shift", "cell-reduce");
+                setText(empty ? null : item);
+                setAlignment(Pos.CENTER);
+                if (empty) return;
+                ParseStep s = step();
+                int state = getIndex();
+                if (item != null && item.startsWith("s")) getStyleClass().add("cell-shift");
+                else if (item != null && item.startsWith("r")) getStyleClass().add("cell-reduce");
+                if (s == null) return;
+                if (isAction && state == s.topState() && symbol.equals(s.terminal)) getStyleClass().add("cell-action");
+                else if (!isAction && s.kind == ParseStep.Kind.REDUCE && state == s.exposedState && symbol.equals(s.production.left))
+                    getStyleClass().add("cell-goto");
+                else if (state == s.topState()) getStyleClass().add("cell-current-row");
+            }
+        });
+        actionColumns.put((isAction ? "A:" : "G:") + symbol, c);
+        return c;
+    }
+
+    private String cellText(int state, String symbol, boolean isAction) {
+        if (isAction) {
+            SlrTable.Action a = table.actionsOf(state).get(symbol);
+            if (a == null) return "";
+            return a.kind == SlrTable.Kind.ACCEPT ? "acc" : (a.kind == SlrTable.Kind.SHIFT ? "s" : "r") + a.value;
+        }
+        Integer t = table.transitionsFrom(state).get(symbol);
+        return t == null ? "" : String.valueOf(t);
+    }
+
+    // ---- aba Autômato
+    private Node buildAutomaton() {
+        automaton = new AutomatonView(table);
+        automaton.setOnStateClick(s -> { focusState = s; update(); });
+        VBox.setVgrow(automaton, Priority.ALWAYS);
+
+        ToggleGroup group = new ToggleGroup();
+        ToggleButton stackMode = new ToggleButton("Pilha, passo a passo");
+        ToggleButton fullMode = new ToggleButton("Autômato completo");
+        for (ToggleButton tb : Arrays.asList(stackMode, fullMode)) {
+            tb.setToggleGroup(group);
+            tb.getStyleClass().add("mode-button");
+            tb.setFont(btn(12));
+            tb.setFocusTraversable(false);
+        }
+        stackMode.setSelected(true);
+        // impede ficar sem modo selecionado
+        group.selectedToggleProperty().addListener((o, a, b) -> {
+            if (b == null) { a.setSelected(true); return; }
+            automaton.setMode(b == stackMode ? AutomatonView.Mode.STACK : AutomatonView.Mode.FULL);
+            update();
+        });
+        CheckBox labels = new CheckBox("rótulos em todas as arestas");
+        labels.setFocusTraversable(false);
+        labels.setFont(new Font("Fira Code Medium", 12));
+        labels.selectedProperty().addListener((o, a, b) -> automaton.setAllLabels(b));
+        Slider zoom = new Slider(0.5, 1.6, 1.0);
+        zoom.setPrefWidth(120);
+        zoom.setFocusTraversable(false);
+        zoom.valueProperty().addListener((o, a, b) -> automaton.setZoom(b.doubleValue()));
+        Label zoomLabel = new Label("zoom");
+        zoomLabel.getStyleClass().add("file-label");
+        HBox controls = new HBox(10, stackMode, fullMode, labels, zoomLabel, zoom);
+        controls.setAlignment(Pos.CENTER_LEFT);
+
+        HBox legend = new HBox(14, legendItem("● topo da pilha", "#00ff88"), legendItem("● estado exposto (após desempilhar)", "#ffff00"),
+                legendItem("● será desempilhado", "#ff3355"), legendItem("● destino do shift / GOTO", "#ff00ff"),
+                legendItem("● estado na pilha", "#0077ff"));
+        legend.setAlignment(Pos.CENTER_LEFT);
+        Label hint = new Label("Clique em um estado para ver seus itens LR(0) no painel à esquerda. Setas magenta = a transição que este passo usa.");
+        hint.getStyleClass().add("file-label");
+        hint.setWrapText(true);
+        VBox box = new VBox(6, controls, legend, hint, automaton);
+        return box;
+    }
+
+    private Label legendItem(String text, String color) {
+        Label l = new Label(text);
+        l.setStyle("-fx-text-fill: " + color + ";");
+        l.setFont(new Font("Fira Code Medium", 12));
+        return l;
+    }
+
+    // ---- aba Árvore
+    private Node buildTree() {
+        treeView.setShowRoot(false);
+        Label hint = new Label("Floresta de árvores que estão na pilha neste passo. Cada reduce junta símbolos sob um não terminal; "
+                + "ao final (accept) resta uma única árvore. ▶ = será reduzido agora.");
+        hint.setWrapText(true);
+        hint.getStyleClass().add("file-label");
+        VBox box = new VBox(6, hint, treeView);
+        VBox.setVgrow(treeView, Priority.ALWAYS);
+        return box;
+    }
+
+    private TreeItem<String> treeItem(ParseNode node, String prefix) {
+        TreeItem<String> item;
+        if (node.token != null) item = new TreeItem<>(prefix + symbolText(node));
+        else if (node.children.isEmpty()) item = new TreeItem<>(prefix + node.symbol + " → ε");
+        else {
+            item = new TreeItem<>(prefix + node.symbol);
+            for (ParseNode child : node.children) item.getChildren().add(treeItem(child, ""));
+        }
+        item.setExpanded(true);
+        return item;
+    }
+
+    // ---- aba Gramática
+    private Node buildGrammar() {
+        productionTable.setFixedCellSize(24);
+        productionTable.setItems(javafx.collections.FXCollections.observableArrayList(table.grammar.productions()));
+        TableColumn<Grammar.Production, String> idx = new TableColumn<>("r#");
+        idx.setPrefWidth(52);
+        idx.setSortable(false);
+        idx.setCellValueFactory(d -> new SimpleStringProperty("r" + d.getValue().index));
+        TableColumn<Grammar.Production, String> rule = new TableColumn<>("Produção");
+        rule.setPrefWidth(330);
+        rule.setSortable(false);
+        rule.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().left + " → "
+                + (d.getValue().right.isEmpty() ? "ε" : String.join(" ", d.getValue().right))));
+        productionTable.getColumns().add(idx);
+        productionTable.getColumns().add(rule);
+        productionTable.setRowFactory(tv -> new TableRow<Grammar.Production>() {
+            @Override protected void updateItem(Grammar.Production item, boolean empty) {
+                super.updateItem(item, empty);
+                getStyleClass().remove("row-active");
+                ParseStep s = step();
+                if (!empty && item != null && s != null && s.production != null && s.production.index == item.index)
+                    getStyleClass().add("row-active");
+            }
+        });
+
+        TableView<String> ff = new TableView<>();
+        ff.setFixedCellSize(24);
+        List<String> nts = new ArrayList<>(table.grammar.nonterminals());
+        ff.setItems(javafx.collections.FXCollections.observableArrayList(nts));
+        TableColumn<String, String> n = new TableColumn<>("Não terminal");
+        n.setPrefWidth(120); n.setSortable(false);
+        n.setCellValueFactory(d -> new SimpleStringProperty(d.getValue()));
+        TableColumn<String, String> fi = new TableColumn<>("FIRST");
+        fi.setPrefWidth(240); fi.setSortable(false);
+        fi.setCellValueFactory(d -> new SimpleStringProperty(setText(table.firstSet(d.getValue()))));
+        TableColumn<String, String> fo = new TableColumn<>("FOLLOW");
+        fo.setPrefWidth(330); fo.setSortable(false);
+        fo.setCellValueFactory(d -> new SimpleStringProperty(setText(table.followSet(d.getValue()))));
+        ff.getColumns().add(n); ff.getColumns().add(fi); ff.getColumns().add(fo);
+
+        SplitPane top = new SplitPane(productionTable, ff);
+        top.setDividerPositions(0.31);
+        top.getStyleClass().add("split-pane");
+        return top;
+    }
+
+    private static String setText(Set<String> set) {
+        List<String> out = new ArrayList<>();
+        for (String s : set) out.add(s.isEmpty() ? "ε" : s);
+        return String.join("  ", out);
+    }
+
+    // ---- aba Diagnósticos
+    private Node buildDiagnostics() {
+        TextArea area = new TextArea();
+        area.setEditable(false);
+        area.setFont(new Font("Consolas", 13));
+        StringBuilder sb = new StringBuilder();
+        if (steps.isEmpty()) {
+            sb.append("O analisador sintático não foi executado: há erros léxicos. O SLR(1) só roda sobre um fluxo de tokens válido.\n\n");
+        }
+        sb.append(result.format());
+        sb.append("\n(").append(tokens.size()).append(" tokens, ").append(steps.size()).append(" passos do analisador)\n");
+        area.setText(sb.toString());
+        return area;
+    }
 
     // ------------------------------------------------------------------ navegação
 

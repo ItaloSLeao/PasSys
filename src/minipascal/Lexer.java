@@ -230,6 +230,107 @@ public class Lexer {
                     }
                     break;
                     
+                case IN_STRING:
+                    if (currentChar == '"') {
+                        lexeme.append((char) currentChar);
+                        currentType = TokenType.STRING_CONST;
+                        state = State.DONE;
+                        advance();
+                    } else if (currentChar == -1 || currentChar == '\n' || currentChar == '\r') {
+                        currentType = TokenType.ERROR; 
+                        errorMessage = "String não fechada antes do fim da linha ou arquivo";
+                        state = State.DONE;
+                    } else {
+                        lexeme.append((char) currentChar);
+                        advance();
+                    }
+                    break;
+                    
+                case IN_CHAR:
+                    if (currentChar == -1 || currentChar == '\n' || currentChar == '\r') {
+                        currentType = TokenType.ERROR; 
+                        errorMessage = "Constante caractere não fechada";
+                        state = State.DONE;
+                    } else if (currentChar == '\'') { 
+                        lexeme.append((char) currentChar);
+                        currentType = TokenType.ERROR;
+                        errorMessage = "Constante caractere deve conter exatamente um caractere";
+                        state = State.DONE;
+                        advance();
+                    } else {
+                        lexeme.append((char) currentChar);
+                        state = State.IN_CHAR_END;
+                        advance();
+                    }
+                    break;
+                    
+                case IN_CHAR_END:
+                    if (currentChar == '\'') {
+                        lexeme.append((char) currentChar);
+                        currentType = TokenType.CHAR_CONST;
+                        state = State.DONE;
+                        advance();
+                    } else {
+                        // Sincroniza no fechamento ou na próxima linha para evitar
+                        // transformar o restante do literal em identificadores.
+                        while (currentChar != -1 && currentChar != '\n'
+                                && currentChar != '\r' && currentChar != '\'') {
+                            lexeme.append((char) currentChar);
+                            advance();
+                        }
+                        if (currentChar == '\'') {
+                            lexeme.append('\'');
+                            advance();
+                        }
+                        currentType = TokenType.ERROR; 
+                        errorMessage = "Constante caractere deve conter exatamente um caractere e ser fechada";
+                        state = State.DONE;
+                    }
+                    break;
+                    
+                case IN_COMMENT_START:
+                    if (currentChar == '*') {
+                        state = State.IN_COMMENT; 
+                        advance();
+                    } else {
+                        lexeme.append('/');
+                        currentType = TokenType.ARITH_OP;
+                        state = State.DONE;
+                    }
+                    break;
+                    
+                case IN_COMMENT:
+                    if (currentChar == '*') {
+                        state = State.IN_COMMENT_END;
+                        advance();
+                    } else if (currentChar == -1) {
+                        lexeme.append("/*...");
+                        currentType = TokenType.ERROR;
+                        errorMessage = "Comentário de bloco não fechado";
+                        state = State.DONE;
+                    } else {
+                        advance();
+                    }
+                    break;
+                    
+                case IN_COMMENT_END:
+                    if (currentChar == '/') {
+                        state = State.START; 
+                        lexeme.setLength(0);
+                        advance();
+                    } else if (currentChar == -1) {
+                        lexeme.append("/*...");
+                        currentType = TokenType.ERROR;
+                        errorMessage = "Comentário de bloco não fechado";
+                        state = State.DONE;
+                    } else if (currentChar == '*') {
+                        advance();
+                    } else {
+                        state = State.IN_COMMENT;
+                        advance();
+                    }
+                    break;
+                    
                 case IN_ASSIGN:
                     if (currentChar == '=') {
                         lexeme.append((char) currentChar);

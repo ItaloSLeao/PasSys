@@ -1,0 +1,200 @@
+/* ============================================================
+   PasSyn — Tema Pink Floyd / Arco-Íris
+   Fundo preto, bordas coloridas, textos em degradê de arco-íris
+   ============================================================ */
+
+/* ---------- Root / Background geral ---------- */
+.root {
+    -fx-background-color: #000000;
+}
+
+/* ---------- VBox raiz ---------- */
+.root-vbox {
+    -fx-background-color: #000000;
+}
+
+/* ---------- Título principal ---------- */
+.title-label {
+    -fx-text-fill: linear-gradient(
+        to right,
+        #ff0000 0%,
+        #ff7700 16%,
+        #ffff00 33%,
+        #00ff00 50%,
+        #0077ff 66%,
+        #8b00ff 83%,
+        #ff00ff 100%
+    );
+    -fx-background-color: #0a0a0a;
+    -fx-background-radius: 8;
+    -fx-border-color: linear-gradient(
+        to right,
+        #ff0000 0%,
+        #ff7700 16%,
+        #ffff00 33%,
+        #00ff00 50%,
+        #0077ff 66%,
+        #8b00ff 83%,
+        #ff00ff 100%
+    );
+    -fx-border-width: 2;
+    -fx-border-radius: 8;
+    -fx-padding: 6 12 6 12;
+    -fx-effect: dropshadow(gaussian, #8b00ff, 4, 0.3, 0, 0);
+}
+
+/* ---------- Labels de seção ---------- */
+.section-label {
+    -fx-text-fill: linear-gradient(
+        to right,
+        #ff0000 0%,
+        #ff7700 16%,
+        #ffff00 33%,
+        #00ff00 50%,
+        #0077ff 66%,
+        #8b00ff 83%,
+        #ff00ff 100%
+    );
+}
+
+/* ---------- TextAreas ---------- */
+.text-area {
+    -fx-background-color: #0a0a0a;
+    -fx-control-inner-background: #0d0d0d;
+    -fx-text-fill: #e0e0ff;
+    -fx-prompt-text-fill: #444466;
+    -fx-border-color: linear-gradient(to bottom, #ff0000, #ff7700, #ffff00, #00ff00, #0077ff, #8b00ff, #ff00ff);
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-highlight-fill: #4400aa;
+    -fx-highlight-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, #5500bb, 3, 0.2, 0, 0);
+}
+
+.text-area .content {
+    -fx-background-color: #0d0d0d;
+    -fx-background-radius: 6;
+}
+
+.text-area:focused {
+    -fx-border-color: linear-gradient(to bottom, #ff00ff, #8b00ff, #0077ff, #00ff00, #ffff00, #ff7700, #ff0000);
+    -fx-effect: dropshadow(gaussian, #aa00ff, 5, 0.3, 0, 0);
+}
+
+/* Scrollbar das TextAreas */
+.text-area .scroll-pane .scroll-bar {
+    -fx-background-color: #111111;
+}
+
+.text-area .scroll-pane .scroll-bar .thumb {
+    -fx-background-color: linear-gradient(to bottom, #8b00ff, #0077ff);
+    -fx-background-radius: 4;
+}
+
+.text-area .scroll-pane .scroll-bar .track {
+    -fx-background-color: #1a1a1a;
+}
+
+/* ---------- SplitPane ---------- */
+.split-pane {
+    -fx-background-color: #000000;
+    -fx-padding: 0;
+}
+
+.split-pane > .split-pane-divider {
+    -fx-background-color: linear-gradient(to bottom, #ff0000, #ff7700, #ffff00, #00ff00, #0077ff, #8b00ff, #ff00ff);
+    -fx-padding: 0 2 0 2;
+}
+
+/* ---------- Botão Analisar ---------- */
+.analyze-button {
+    -fx-background-color: linear-gradient(to right, #1a0030, #000820);
+    -fx-text-fill: #ffffff;
+    -fx-font-smoothing-type: lcd;
+    -fx-border-color: linear-gradient(to right, #ff0000, #ff7700, #ffff00, #00ff00, #0077ff, #8b00ff, #ff00ff);
+    -fx-border-width: 2;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, #7700cc, 3, 0.2, 0, 0);
+    -fx-cursor: hand;
+}
+
+.analyze-button:hover {
+    -fx-background-color: linear-gradient(to right, #2a0050, #000c30);
+    -fx-effect: dropshadow(gaussian, #cc00ff, 6, 0.4, 0, 2);
+    -fx-border-color: linear-gradient(to right, #ff00ff, #8b00ff, #0077ff, #00ff00, #ffff00, #ff7700, #ff0000);
+}
+
+.analyze-button:pressed {
+    -fx-background-color: linear-gradient(to right, #0a0020, #00060a);
+    -fx-effect: dropshadow(gaussian, #ff00ff, 2, 0.2, 0, 0);
+}
+
+/* ---------- VBoxes internos dos painéis ---------- */
+.panel-vbox {
+    -fx-background-color: #000000;
+    -fx-border-color: linear-gradient(to bottom, #8b00ff, #0077ff, #00ff00);
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-padding: 6;
+}
+
+/* ---------- Barra de ferramentas (Abrir / Salvar) ---------- */
+.toolbar-hbox {
+    -fx-background-color: #0a0a0a;
+    -fx-border-color: linear-gradient(to right, #8b00ff, #0077ff, #00ff00);
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6 10 6 10;
+}
+
+/* ---------- Botão Abrir Arquivo ---------- */
+.open-button {
+    -fx-background-color: linear-gradient(to right, #001a00, #003300);
+    -fx-text-fill: #00ff88;
+    -fx-border-color: linear-gradient(to right, #00ff00, #00ff88, #00cc44);
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-effect: dropshadow(gaussian, #00cc44, 3, 0.2, 0, 0);
+    -fx-cursor: hand;
+}
+
+.open-button:hover {
+    -fx-background-color: linear-gradient(to right, #002800, #004d00);
+    -fx-effect: dropshadow(gaussian, #00ff44, 6, 0.4, 0, 2);
+}
+
+.open-button:pressed {
+    -fx-background-color: linear-gradient(to right, #000d00, #001a00);
+}
+
+/* ---------- Botão Salvar Saída ---------- */
+.save-button {
+    -fx-background-color: linear-gradient(to right, #001a30, #002040);
+    -fx-text-fill: #55aaff;
+    -fx-border-color: linear-gradient(to right, #0077ff, #55aaff, #0044cc);
+    -fx-border-width: 2;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-effect: dropshadow(gaussian, #0077ff, 3, 0.2, 0, 0);
+    -fx-cursor: hand;
+}
+
+.save-button:hover {
+    -fx-background-color: linear-gradient(to right, #002040, #003060);
+    -fx-effect: dropshadow(gaussian, #55aaff, 6, 0.4, 0, 2);
+}
+
+.save-button:pressed {
+    -fx-background-color: linear-gradient(to right, #000d18, #001020);
+}
+
+/* ---------- Label de status do arquivo ---------- */
+.file-label {
+    -fx-text-fill: #888899;
+    -fx-font-style: italic;
+}
+

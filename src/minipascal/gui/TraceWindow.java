@@ -195,7 +195,7 @@ final class TraceWindow {
 
         stateTitle.getStyleClass().add("section-label");
         stateTitle.setFont(label(13));
-        stateArea.setEditable(false);
+        stateArea.setEditable(false); 
         stateArea.setFont(new Font("Consolas", 12));
         VBox.setVgrow(stateArea, Priority.ALWAYS);
         VBox statePanel = new VBox(5, stateTitle, stateArea);
@@ -227,7 +227,7 @@ final class TraceWindow {
         actionTab = new Tab("Tabela ACTION / GOTO", buildActionTable());
         automatonTab = new Tab("Autômato LR(0)", buildAutomaton());
         treeTab = new Tab("Árvore sintática", buildTree());
-        grammarTab = new Tab("Gramática, FIRST e FOLLOW", buildGrammar());
+        grammarTab = new Tab("FIRST e FOLLOW", buildGrammar());
         diagTab = new Tab("Diagnósticos", buildDiagnostics());
         tabs.getTabs().addAll(stepsTab, actionTab, automatonTab, treeTab, grammarTab, diagTab);
         tabs.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> update());
